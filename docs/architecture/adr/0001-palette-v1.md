@@ -145,18 +145,19 @@ load-bearing for **greyscale print**, where `clear` (luminance 0.155) and `high`
   implement it as two offset dashed line layers at ±2 px with `hatch_gap`
   spacing. This is stated here so Feature 26 does not rediscover it.
 
-## Known weakness — the one thing to argue about in review
+## Resolved weakness — degraded road colour (v1.0.1)
 
-`#F57F17` ("Degraded") measures **2.33:1** against the reference basemap and
-therefore does not satisfy SC 1.4.11 on colour alone. It is shipped in v1.0.0
-because the README mandates that hex, and because the dashed pattern carries the
-same information — but that is an argument about redundancy, not about contrast,
-and a reviewer is entitled to reject it.
+The initial v1.0.0 shipped `#F57F17` ("Degraded") at **2.33:1** against the
+reference basemap, which failed SC 1.4.11 on colour alone. The dash pattern
+was argued as a redundant channel, but redundancy complements contrast rather
+than replacing it. Following review feedback (GitHub Copilot, PR #124), the
+degraded road stroke is migrated to `#C86A00`, which preserves the hue, keeps
+the dash pattern, and measures **3.34:1** — above the 3:1 graphic floor.
 
-A defensible v1.1.0 candidate is `#C86A00`, which preserves the hue, keeps the
-dash pattern, and measures **3.34:1**. It is deliberately **not** applied here:
-changing a colour the brief mandates is an ADR-level decision, not an
-implementation detail. Raise it in the PR, do not smuggle it in.
+The contrast gate in `services/map/style/palette_contrast.py` now requires
+every road stroke to meet the configured graphic contrast floor; dash patterns
+are retained as a separate redundant-encoding check (see
+`test_road_conditions_are_distinguishable_without_colour`).
 
 ## Alternatives considered
 

@@ -119,7 +119,7 @@
       "id": "degraded",
       "label": "Degraded",
       "range_label": "dashed",
-      "stroke": "#F57F17",
+      "stroke": "#C86A00",
       "width": 3,
       "pattern": "dashed",
       "dash": [6, 4],

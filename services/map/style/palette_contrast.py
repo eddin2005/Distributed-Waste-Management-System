@@ -6,8 +6,8 @@ and in greyscale print. That claim is only worth anything if it is measured, so
 this script prints the evidence table and exits non-zero when a pairing fails:
 
 * marker fill against its declared outline  (WCAG 2.2 SC 1.4.11, >= 3:1)
-* road stroke against the reference basemap (SC 1.4.11, >= 3:1 *or* a
-  non-solid dash pattern that carries the same information)
+* road stroke against the reference basemap (SC 1.4.11, >= 3:1; dash
+  patterns are retained as a separate redundant-encoding channel)
 * legend text against the legend background (SC 1.4.3, >= 4.5:1)
 * fill distinctness under protanopia / deuteranopia / tritanopia
   (CIE76 dE >= 10 *or* a distinct marker glyph)
@@ -146,10 +146,10 @@ def main() -> int:
             if redundant
             else "solid line: colour is the only channel"
         )
-        ok = ratio >= graphic_min or redundant
+        ok = ratio >= graphic_min
         if not ok:
             failures.append(
-                f"road {road['id']}: {ratio:.2f}:1 with no redundant channel"
+                f"road {road['id']}: {ratio:.2f}:1 below the {graphic_min}:1 graphic floor"
             )
         print(
             _row(
@@ -209,9 +209,9 @@ def main() -> int:
             print(f"  - {failure}")
         return 1
 
-    print(
-        "All contrast checks passed. Pairs marked `redundant` rely on glyph or dash pattern."
-    )
+        print(
+            "All contrast checks passed. Road dash patterns are retained as a separate redundant-encoding channel."
+        )
     return 0
 
 
