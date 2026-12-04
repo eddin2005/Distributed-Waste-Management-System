@@ -4,6 +4,7 @@
 - **Date:** Week 1
 - **Objective:** 2 — produce a colour-coded map of waste volume and road condition
 - **Feature:** 25 — Palette & marker style
+- **Author:** Asiru Abdullahi Yakubu (ICTU20261113)
 - **Supersedes:** nothing · **Superseded by:** nothing
 - **Specification:** `README.md` → *Map & Color Palette Specification*
 - **Implementation:** `services/map/style/palette.json`, `services/map/palette.py`
