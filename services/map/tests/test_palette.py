@@ -50,7 +50,8 @@ def test_palette_is_versioned(palette):
 
 def test_etag_changes_when_the_version_changes(palette, tmp_path, raw_palette):
     bumped = copy.deepcopy(raw_palette)
-    bumped["version"] = "1.0.1"
+    major, minor, patch = (int(part) for part in palette.version.split("."))
+    bumped["version"] = f"{major}.{minor}.{patch + 1}"
     path = tmp_path / "palette.json"
     path.write_text(json.dumps(bumped), encoding="utf-8")
 

@@ -1,4 +1,4 @@
-# ADR 0001 — Palette v1.0.0: two dimensions, redundant encoding
+# ADR 0001 — Palette v1.0.1: two dimensions, redundant encoding
 
 - **Status:** Proposed (accept on merge of `feat/obj2/palette`)
 - **Date:** Week 1
@@ -176,5 +176,5 @@ are retained as a separate redundant-encoding check (see
 - Viénot, Brettel & Mollon (1999), *Digital video colourmaps for checking the
   legibility of displays by dichromats* — basis for the simulation matrices
 - `README.md` → Map & Color Palette Specification
-- `services/map/style/palette.json` (v1.0.0), `services/map/palette.py`,
+- `services/map/style/palette.json` (v1.0.1), `services/map/palette.py`,
   `services/map/tests/test_palette.py`
