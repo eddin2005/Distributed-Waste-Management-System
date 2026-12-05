@@ -209,9 +209,9 @@ def main() -> int:
             print(f"  - {failure}")
         return 1
 
-        print(
-            "All contrast checks passed. Road dash patterns are retained as a separate redundant-encoding channel."
-        )
+    print(
+        "All contrast checks passed. Road dash patterns are retained as a separate redundant-encoding channel."
+    )
     return 0
 
 
