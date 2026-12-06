@@ -1,6 +1,6 @@
 {
   "$schema": "./palette.schema.json",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "objective": 2,
   "feature": 25,
   "specification": "README.md#-map--color-palette-specification",
@@ -20,7 +20,7 @@
   },
   "amount_buckets": [
     {
-      "id": "clear",
+      "id": "empty",
       "label": "Clear",
       "range_label": "0-10 %",
       "min_exclusive": null,
