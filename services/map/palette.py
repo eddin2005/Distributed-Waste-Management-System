@@ -19,6 +19,7 @@ non-monotone marker sizes, range gaps, or a lowercase hex).
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import math
@@ -334,6 +335,16 @@ def _validate(raw: Any) -> None:
         )
 
 
+def _content_digest(raw: Mapping[str, Any]) -> str:
+    """sha256 of the palette's content, independent of how the JSON is formatted.
+
+    Key order, indentation and whitespace are normalised away, so the digest changes
+    only when the palette actually says something different.
+    """
+    encoded = json.dumps(raw, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
 # --------------------------------------------------------------------------- #
 # the palette
 # --------------------------------------------------------------------------- #
@@ -342,6 +353,7 @@ class Palette:
     """A validated, immutable palette. Build one with :func:`load_palette`."""
 
     version: str
+    content_hash: str
     source: Path
     defaults: Mapping[str, Any]
     staleness: Mapping[str, Any]
@@ -356,8 +368,13 @@ class Palette:
 
     @property
     def etag(self) -> str:
-        """Cache validator for the viewport endpoint: a palette bump must miss the cache."""
-        return f'W/"dwms-palette-{self.version}"'
+        """Cache validator for the viewport endpoint, derived from the palette's content.
+
+        Hashing the content instead of the version means an edit that forgot to bump
+        ``version`` still misses every cache: the ETag moves because the data behind
+        it moved, not because someone remembered to change a number.
+        """
+        return f'W/"dwms-palette-{self.content_hash[:16]}"'
 
     # -- lookups ------------------------------------------------------------
     def bucket(self, bucket_id: str) -> Mapping[str, Any]:
@@ -546,6 +563,7 @@ def load_palette(path: str | Path | None = None) -> Palette:
     _validate(raw)
     return Palette(
         version=raw["version"],
+        content_hash=_content_digest(raw),
         source=source,
         defaults=raw["defaults"],
         staleness=raw["staleness"],
