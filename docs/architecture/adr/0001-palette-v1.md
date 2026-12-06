@@ -58,6 +58,13 @@ basemap. `version` is semver:
   bucket or road-condition `id` (consumers key on those strings). Requires an
   ADR.
 
+The viewport ETag is `W/"dwms-palette-<version>"`, so the version alone decides
+whether a browser re-reads the palette. A content edit that forgot to bump it
+would therefore serve stale styles from every cache, silently. `palette.lock.json`
+records the version and a formatting-independent sha256 of the palette, and a unit
+test fails when the two disagree; the test also validates `palette.json` against
+`palette.schema.json` with JSON Schema draft 2020-12.
+
 `services/map/palette.py` is the only module permitted to know colour values. It
 validates the file at load time and emits style tokens into GeoJSON features, so
 no component and no style file spells a colour. A unit test enforces this by

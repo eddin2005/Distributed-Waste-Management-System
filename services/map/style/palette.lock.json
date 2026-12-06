@@ -1,0 +1,7 @@
+{
+  "$comment": "Change control for palette.json. The viewport ETag is derived from 'version' alone, so a content edit that does not bump the version would never invalidate a cache. Bump 'version' in palette.json and here, and update 'digest' in the same commit; see docs/architecture/adr/0001-palette-v1.md.",
+  "algorithm": "sha256",
+  "canonicalisation": "json.dumps(palette, sort_keys=True, separators=(',', ':'), ensure_ascii=False)",
+  "version": "2.0.0",
+  "digest": "c0b3c7ab3318f00bd847d5bb84cdb4f9c960241d948a56acd9147c09add8cb10"
+}

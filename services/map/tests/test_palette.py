@@ -12,11 +12,13 @@ Run from the repository root::
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import jsonschema
 import pytest
 from palette import (
     DEFAULT_PALETTE_PATH,
@@ -57,6 +59,69 @@ def test_etag_changes_when_the_version_changes(palette, tmp_path, raw_palette):
 
     assert palette.etag == f'W/"dwms-palette-{palette.version}"'
     assert load_palette(path).etag != palette.etag
+
+
+# --------------------------------------------------------------------------- #
+# the palette must match its schema and its version must be honest
+# --------------------------------------------------------------------------- #
+SCHEMA_PATH = SERVICE_ROOT / "style" / "palette.schema.json"
+LOCK_PATH = SERVICE_ROOT / "style" / "palette.lock.json"
+
+
+def canonical_digest(raw):
+    """sha256 over the palette's content, independent of JSON formatting."""
+    encoded = json.dumps(raw, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+@pytest.fixture(scope="module")
+def schema():
+    return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+
+
+def test_palette_matches_its_schema(raw_palette, schema):
+    """palette.json is the source of truth, so its schema has to actually hold."""
+    jsonschema.Draft202012Validator.check_schema(schema)
+    errors = sorted(
+        jsonschema.Draft202012Validator(schema).iter_errors(raw_palette),
+        key=lambda error: [str(part) for part in error.absolute_path],
+    )
+    assert not errors, "palette.json violates palette.schema.json:\n" + "\n".join(
+        f"{'/'.join(str(part) for part in error.absolute_path) or '<root>'}: "
+        f"{error.message}"
+        for error in errors
+    )
+
+
+def test_palette_content_is_locked_to_its_version(raw_palette):
+    """An edit without a version bump keeps the same ETag and never invalidates a cache."""
+    lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
+    digest = canonical_digest(raw_palette)
+
+    assert lock["version"] == raw_palette["version"], (
+        f"palette.json is version {raw_palette['version']} but palette.lock.json is "
+        f"version {lock['version']}: bump both together"
+    )
+    assert digest == lock["digest"], (
+        f"palette.json changed without a version bump: its content digest is {digest}, "
+        f"but v{lock['version']} is locked at {lock['digest']}. The viewport ETag is "
+        f"derived from 'version' only, so a silent edit would keep serving stale styles "
+        f"from every cache. Bump 'version' in palette.json, palette.lock.json and the "
+        f"ADR, then record the new 'digest'."
+    )
+
+
+def test_a_colour_edit_is_caught_without_a_version_bump(raw_palette):
+    """The lock is only worth having if it notices the edits people actually make."""
+    edited = copy.deepcopy(raw_palette)
+    bucket = edited["amount_buckets"][1]
+    bucket["fill"] = "#00FF00" if bucket["fill"] != "#00FF00" else "#FF00FF"
+
+    assert canonical_digest(edited) != canonical_digest(raw_palette)
+    assert edited["version"] == raw_palette["version"], (
+        "that edit is exactly what must not ship without a version bump: the digest "
+        "moved and the version did not"
+    )
 
 
 # --------------------------------------------------------------------------- #
