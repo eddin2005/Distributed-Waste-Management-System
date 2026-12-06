@@ -1,4 +1,4 @@
-# ADR 0001 — Palette v1.0.1: two dimensions, redundant encoding
+# ADR 0001 — Palette v2.0.0: two dimensions, redundant encoding
 
 - **Status:** Proposed (accept on merge of `feat/obj2/palette`)
 - **Date:** Week 1
@@ -54,7 +54,9 @@ basemap. `version` is semver:
 
 - **PATCH** — label or metadata corrections only.
 - **MINOR** — a bucket boundary or TTL change that does not recolour anything.
-- **MAJOR** — any colour, glyph, size or pattern change. Requires an ADR.
+- **MAJOR** — any colour, glyph, size or pattern change, or a rename of a
+  bucket or road-condition `id` (consumers key on those strings). Requires an
+  ADR.
 
 `services/map/palette.py` is the only module permitted to know colour values. It
 validates the file at load time and emits style tokens into GeoJSON features, so
@@ -97,14 +99,14 @@ reference basemap `#F2F0EB`. WCAG 2.2 SC 1.4.11 floor 3:1, SC 1.4.3 floor 4.5:1.
 
 | Dimension | Pairing | Ratio | Verdict |
 | --- | --- | --- | --- |
-| amount/clear | fill vs outline | 5.13:1 | pass |
+| amount/empty | fill vs outline | 5.13:1 | pass |
 | amount/low | fill vs outline | 8.83:1 | pass |
 | amount/moderate | fill vs outline | 5.65:1 | pass |
 | amount/high | fill vs outline | 5.62:1 | pass |
 | amount/overflow | fill vs outline | 9.39:1 | pass |
 | amount/unknown | fill vs outline | 10.30:1 | pass |
 | road/good | stroke vs basemap | 6.91:1 | pass |
-| road/degraded | stroke vs basemap | **2.33:1** | pass **by dash pattern**, not by colour |
+| road/degraded | stroke vs basemap | 3.34:1 | pass |
 | road/unpaved | stroke vs basemap | 6.68:1 | pass |
 | road/impassable | stroke vs basemap | 5.77:1 | pass |
 | legend text | text vs background | 17.40:1 | pass |
@@ -120,7 +122,7 @@ Distinctness under simulated protanopia, deuteranopia and tritanopia was
 measured for all 15 amount pairs; every pair exceeds CIE76 ΔE 10 on hue alone
 (minimum: `low`/`moderate` at 13.0 under deuteranopia). Glyph and size
 redundancy is therefore not load-bearing for colour blindness — it is
-load-bearing for **greyscale print**, where `clear` (luminance 0.155) and `high`
+load-bearing for **greyscale print**, where `empty` (luminance 0.155) and `high`
 (0.137) are nearly identical.
 
 ## Consequences
@@ -154,10 +156,30 @@ than replacing it. Following review feedback (GitHub Copilot, PR #124), the
 degraded road stroke is migrated to `#C86A00`, which preserves the hue, keeps
 the dash pattern, and measures **3.34:1** — above the 3:1 graphic floor.
 
+`README.md` has always specified `#C86A00` for degraded roads, so v1.0.0's
+`#F57F17` was a **departure from the brief, not an implementation of it**.
+v1.0.1 restores the documented value; nothing outside this ADR ever recorded
+`#F57F17` as mandated.
+
 The contrast gate in `services/map/style/palette_contrast.py` now requires
 every road stroke to meet the configured graphic contrast floor; dash patterns
 are retained as a separate redundant-encoding check (see
 `test_road_conditions_are_distinguishable_without_colour`).
+
+## Bucket id aligned with the data — `clear` → `empty` (v2.0.0)
+
+The waste-report API (`docs/api/locations.yaml`, Feature 18), the reporter app
+contract and its tests all exchange `amount_bucket` values of `empty | low |
+moderate | high | overflow`. The palette named the lowest bucket `clear`, so a
+report at 0–10 % would have missed the lookup in Feature 26/40 and rendered as
+an unknown amount. The id is now `empty`; the display label stays **Clear**,
+matching the README's "Empty / clear".
+
+This is a MAJOR bump because consumers key on the id, not on the label.
+
+Note on `unknown`: unlike the other six buckets it is **not** a value the report
+API returns. The map derives it from report age (`now - reported_at >
+staleness.ttl_hours`, Feature 23) and renders 50 % grey with a hollow glyph.
 
 ## Alternatives considered
 
@@ -165,7 +187,7 @@ are retained as a separate redundant-encoding check (see
 | --- | --- |
 | One continuous colour ramp for urgency | Forces a false ordering between amount and road condition; two facts, one channel. |
 | Choropleth / hex-bin aggregation | Overstates precision — reported amounts are buckets, not measurements. |
-| Colour-blind-safe 6-colour palette replacing the mandated hexes | Deviates from a mandated specification without instructor sign-off; the redundancy channels already carry the information. |
+| Colour-blind-safe 6-colour palette replacing the README's hexes | Deviates from a documented specification without instructor sign-off; the redundancy channels already carry the information. |
 | HSV colour rotation with no redundant channels | Fails greyscale print and the accessibility requirement outright. |
 | TTL in service environment variables | Two services would hold two thresholds and disagree at the boundary. |
 | Per-request palette reload | The loader caches on file mtime; request-path JSON parsing is wasted work on the viewport endpoint. |
@@ -176,5 +198,5 @@ are retained as a separate redundant-encoding check (see
 - Viénot, Brettel & Mollon (1999), *Digital video colourmaps for checking the
   legibility of displays by dichromats* — basis for the simulation matrices
 - `README.md` → Map & Color Palette Specification
-- `services/map/style/palette.json` (v1.0.1), `services/map/palette.py`,
+- `services/map/style/palette.json` (v2.0.0), `services/map/palette.py`,
   `services/map/tests/test_palette.py`

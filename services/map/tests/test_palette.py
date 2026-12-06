@@ -65,8 +65,8 @@ def test_etag_changes_when_the_version_changes(palette, tmp_path, raw_palette):
 @pytest.mark.parametrize(
     ("percent", "expected"),
     [
-        (0, "clear"),
-        (10, "clear"),
+        (0, "empty"),
+        (10, "empty"),
         (10.5, "low"),
         (40, "low"),
         (40.5, "moderate"),
@@ -125,7 +125,7 @@ def test_legend_covers_both_dimensions(palette):
 
     amount_entries = legend["dimensions"][0]["entries"]
     assert [entry["id"] for entry in amount_entries] == [
-        "clear",
+        "empty",
         "low",
         "moderate",
         "high",
