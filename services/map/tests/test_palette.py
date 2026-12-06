@@ -12,7 +12,6 @@ Run from the repository root::
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
 import re
 from datetime import UTC, datetime, timedelta
@@ -50,6 +49,19 @@ def test_palette_is_versioned(palette):
     assert re.fullmatch(r"\d+\.\d+\.\d+", palette.version)
 
 
+def test_etag_changes_when_the_palette_content_changes(palette, tmp_path, raw_palette):
+    """A silent edit must invalidate caches even though `version` never moved."""
+    edited = copy.deepcopy(raw_palette)
+    edited["amount_buckets"][1]["fill"] = "#F9A826"
+    path = tmp_path / "palette.json"
+    path.write_text(json.dumps(edited), encoding="utf-8")
+    reloaded = load_palette(path)
+
+    assert reloaded.version == palette.version, "this edit deliberately skips the bump"
+    assert reloaded.content_hash != palette.content_hash
+    assert reloaded.etag != palette.etag
+
+
 def test_etag_changes_when_the_version_changes(palette, tmp_path, raw_palette):
     bumped = copy.deepcopy(raw_palette)
     major, minor, patch = (int(part) for part in palette.version.split("."))
@@ -57,21 +69,21 @@ def test_etag_changes_when_the_version_changes(palette, tmp_path, raw_palette):
     path = tmp_path / "palette.json"
     path.write_text(json.dumps(bumped), encoding="utf-8")
 
-    assert palette.etag == f'W/"dwms-palette-{palette.version}"'
     assert load_palette(path).etag != palette.etag
 
 
+def test_etag_ignores_json_formatting(palette, tmp_path, raw_palette):
+    """Indentation and key order are not palette content, so they must not bust caches."""
+    path = tmp_path / "palette.json"
+    path.write_text(json.dumps(raw_palette, indent=8), encoding="utf-8")
+
+    assert load_palette(path).etag == palette.etag
+
+
 # --------------------------------------------------------------------------- #
-# the palette must match its schema and its version must be honest
+# the palette must match its schema
 # --------------------------------------------------------------------------- #
 SCHEMA_PATH = SERVICE_ROOT / "style" / "palette.schema.json"
-LOCK_PATH = SERVICE_ROOT / "style" / "palette.lock.json"
-
-
-def canonical_digest(raw):
-    """sha256 over the palette's content, independent of JSON formatting."""
-    encoded = json.dumps(raw, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
 @pytest.fixture(scope="module")
@@ -90,37 +102,6 @@ def test_palette_matches_its_schema(raw_palette, schema):
         f"{'/'.join(str(part) for part in error.absolute_path) or '<root>'}: "
         f"{error.message}"
         for error in errors
-    )
-
-
-def test_palette_content_is_locked_to_its_version(raw_palette):
-    """An edit without a version bump keeps the same ETag and never invalidates a cache."""
-    lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
-    digest = canonical_digest(raw_palette)
-
-    assert lock["version"] == raw_palette["version"], (
-        f"palette.json is version {raw_palette['version']} but palette.lock.json is "
-        f"version {lock['version']}: bump both together"
-    )
-    assert digest == lock["digest"], (
-        f"palette.json changed without a version bump: its content digest is {digest}, "
-        f"but v{lock['version']} is locked at {lock['digest']}. The viewport ETag is "
-        f"derived from 'version' only, so a silent edit would keep serving stale styles "
-        f"from every cache. Bump 'version' in palette.json, palette.lock.json and the "
-        f"ADR, then record the new 'digest'."
-    )
-
-
-def test_a_colour_edit_is_caught_without_a_version_bump(raw_palette):
-    """The lock is only worth having if it notices the edits people actually make."""
-    edited = copy.deepcopy(raw_palette)
-    bucket = edited["amount_buckets"][1]
-    bucket["fill"] = "#00FF00" if bucket["fill"] != "#00FF00" else "#FF00FF"
-
-    assert canonical_digest(edited) != canonical_digest(raw_palette)
-    assert edited["version"] == raw_palette["version"], (
-        "that edit is exactly what must not ship without a version bump: the digest "
-        "moved and the version did not"
     )
 
 

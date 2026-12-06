@@ -58,11 +58,13 @@ basemap. `version` is semver:
   bucket or road-condition `id` (consumers key on those strings). Requires an
   ADR.
 
-The viewport ETag is `W/"dwms-palette-<version>"`, so the version alone decides
-whether a browser re-reads the palette. A content edit that forgot to bump it
-would therefore serve stale styles from every cache, silently. `palette.lock.json`
-records the version and a formatting-independent sha256 of the palette, and a unit
-test fails when the two disagree; the test also validates `palette.json` against
+The viewport ETag is derived from the palette's **content**, not from `version`:
+`Palette.etag` hashes the parsed document and returns
+`W/"dwms-palette-<16 hex digits>"`. A content edit that forgot to bump the version
+therefore still invalidates every cache, because the bytes behind the validator
+moved — the guarantee is structural rather than a check someone has to remember.
+`version` stays the published semver that style tokens and the legend report; it no
+longer decides cache validity. A unit test validates `palette.json` against
 `palette.schema.json` with JSON Schema draft 2020-12.
 
 `services/map/palette.py` is the only module permitted to know colour values. It
@@ -95,9 +97,13 @@ and both must agree on one number.
 
 ### Cache coupling
 
-`Palette.etag` returns `W/"dwms-palette-<version>"`. The viewport endpoint
-(Feature 24) caches responses; a palette bump must invalidate that cache, and
-the ETag is how the two features stay consistent without a shared config file.
+`Palette.etag` returns `W/"dwms-palette-<content hash>"`: a formatting-independent
+sha256 of the parsed palette, truncated to 16 hex digits. The viewport endpoint
+(Feature 24) caches responses; any change to the palette invalidates that cache by
+construction, so the two features stay consistent without a shared config file and
+without depending on whoever edited the palette to bump a number. Reformatting the
+JSON — indentation, key order — leaves the ETag unchanged, which is the behaviour a
+cache wants.
 
 ## Measured accessibility evidence
 
