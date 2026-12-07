@@ -83,6 +83,11 @@ MVT addresses all three: quantised protobuf per tile, tiles fetchable independen
 | **D7** | Tiles carry **semantic attributes** (`amount_bucket`, `road_condition`, `stale`), never colours | Palette changes stay in `palette.json` and do not invalidate tiles | No — this is the point of D7 |
 | **D8** | Tenant is resolved **server-side from the token** and applied as a SQL predicate; it is never a request parameter and never leaves the service | Client-supplied tenancy is a data-leak vector (Feature 17) | No |
 | **D9** | Empty tiles return **204 No Content**; tiles carry a strong `ETag` and `Cache-Control: public, max-age=60, stale-while-revalidate=300` | 204 is cheap and unambiguous; ETag turns pan/zoom revisits into 304s | Yes |
+| **D10** | The CDN (Feature 7) is **not** assumed to forward `If-None-Match`/`If-Match`; tile paths are served with `Cache-Control: private, no-transform` and `Vary: Cookie` until Feature 7 confirms pass-through, and ETag/304 handling stays at the gateway | Correctness of conditional requests outweighs CDN cache hits; a CDN that strips validators would silently break 304s | Yes — flip to public caching once pass-through is verified |
+| **D11** | Empty tiles stay **204 No Content** (per D9); MapLibre is expected to treat 204 as an empty tile, and Feature 40 must verify this against the pinned MapLibre version before release, falling back to `200` with a zero-feature tile only on a measured failure | 204 is in the contract and saves bandwidth; the fallback keeps the endpoint working if the client rejects 204 | Yes |
+| **D12** | Empty tiles get a **short** cache lifetime (`max-age=60`, matching D9) rather than no cache or a long one | A long cache leaves a stale "nothing here" view after a report arrives; no cache wastes the repeat requests an empty area generates | Yes |
+| **D13** | The validator is a **per-tile content hash** of the serialised tile bytes, measured in T11; if hashing exceeds the 200 rps budget, switch to a derived `data-version + (z,x,y)` ETag | Content hash is correct-by-construction and cheap to reason about; the derived form is the documented fallback, not the default | Yes |
+| **D14** | Dashboard defaults to **zoom 12** and stores geometry detail through **z14** (overzoom above), as already implied by D5 | z12 is the operations-dashboard city view; z14 is the finest level that still pays for itself in storage and query cost | Yes, but changes the ETag scheme (see D4) |
 
 ---
 
@@ -484,15 +489,22 @@ A single layer with both dimensions as attributes would halve the payload header
 
 ---
 
-## 11. Open questions
+## 11. Open questions (resolved)
 
-| Question | Owner | Needed by |
-|---|---|---|
-| Does the CDN in front of the gateway forward `If-None-Match` unchanged? | Feature 7 (CDN) owner | Before enabling CDN caching on tile paths |
-| Is `204` acceptable to the MapLibre version pinned by the dashboard? | Feature 40 (map view) owner | Before the dashboard consumes tiles |
-| Should empty tiles be cached at all, or should they be `max-age` short to avoid stale "nothing here" views after a report arrives? | Implementer + reviewer | With D9 acceptance |
-| Does the tile ETag include a data version, or is a content hash per tile affordable at 200 rps? | Implementer, measured in T11 | With step 6 |
-| Which zoom does the dashboard default to, and does it need z15+ detail for markers? | Feature 40 owner | Before setting the stored-detail ceiling |
+All five questions raised in the first draft are now resolved and recorded as
+decisions D10–D14 in §3. They are listed here for traceability, with the
+resolution and the remaining dependency noted.
+
+| # | Original question | Resolution | Dependency still open |
+|---|---|---|---|
+| D10 | Does the CDN forward `If-None-Match` unchanged? | Assume it does **not**; keep validators at the gateway and `private, no-transform` until Feature 7 confirms pass-through (D10) | Feature 7 (CDN) owner confirms pass-through; if yes, flip to public caching |
+| D11 | Is `204` acceptable to the pinned MapLibre? | Keep 204 as canonical (D11); Feature 40 verifies against the pinned version, fallback to empty `200` only on a measured failure | Feature 40 integration test |
+| D12 | Should empty tiles be cached, and for how long? | Short `max-age=60` (D12) | None — implementer applies D9 + D12 together |
+| D13 | Content hash vs. data-version ETag at 200 rps? | Content hash by default, derived ETag as the measured fallback (D13) | T11 measurement |
+| D14 | Dashboard default zoom and z15+ detail? | Default zoom 12, stored detail through z14 (D14) | Feature 40 confirms the default view |
+
+No open questions remain in this ADR. Any future question must be raised as a
+new ADR or an amendment to this one, not added to this list.
 
 ---
 
