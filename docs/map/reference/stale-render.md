@@ -1,6 +1,6 @@
 # Stale grey rendering (Feature 29)
 
-**Service:** `map` · **Owner (IMP):** not yet confirmed · **DOC:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — palette half exists, renderer planned
+**Service:** `map` · **Owner (IMP/DOC):** Glory Maya May (@Glorymaya) · **DOC:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — palette half exists, renderer planned; owner tutorial on `docs/obj2/stale-guide`
 
 ## Purpose
 
@@ -62,8 +62,9 @@ The palette suite checks the TTL boundary at 168 hours. Planned: the TEST delive
 
 - Feature 23 computes staleness on the location record; this module recomputes it only when a caller passes `reported_at`. The two must use the same TTL (palette page, Limits).
 - The renderer half (map and tiles actually drawing grey for `unknown`) is planned work — Feature 40 and Feature 28 must honour it.
-- Owner (IMP) not yet confirmed. Please claim it and update this page.
+- Owner confirmed: Glory Maya May (@Glorymaya). Her tutorial is `docs/tutorials/stale-grey-rendering.md` on branch `docs/obj2/stale-guide` (commit `f9aaace`). The tutorial gives simple examples, the 7-day rule, the grey style, and the accessibility note. It links here, it is not copied.
 - DOC deliverable for this feature: `docs/obj2/stale-guide`.
+- Owner tutorial: `docs/tutorials/stale-grey-rendering.md` (@Glorymaya, `f9aaace`)
 
 ## Related
 

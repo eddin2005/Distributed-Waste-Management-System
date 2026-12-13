@@ -80,6 +80,7 @@ docker compose down
 ## Tests (TEST deliverable)
 
 Branch `test/obj2/viewport-e2e` holds the end-to-end tests for this feature.
+TEST owner: @mohaM904.
 File: `tests/e2e/test_viewport_e2e.py` (commit `108fb0d`).
 
 The test file says it tests Feature 24. It does not test Feature 21.
