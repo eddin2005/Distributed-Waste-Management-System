@@ -77,6 +77,39 @@ curl -i "http://localhost:8002/v1/viewport?min_lon=0.0&min_lat=0.0&max_lon=0.1&m
 docker compose down
 ```
 
+## Tests (TEST deliverable)
+
+Branch `test/obj2/viewport-e2e` holds the end-to-end tests for this feature.
+File: `tests/e2e/test_viewport_e2e.py` (commit `108fb0d`).
+
+The test file says it tests Feature 24. It does not test Feature 21.
+Feature 21 is the PostGIS schema. This feature reads that schema.
+The tests need Feature 21 and this service (`services/map`) running together.
+
+The tests call the running service at `MAP_BASE_URL`
+(default `http://localhost:8002`). They check:
+
+- `GET /healthz` returns `200` and `{"status": "ok", "service": "map"}`.
+- `GET /v1/viewport` returns a GeoJSON `FeatureCollection`.
+  Each feature is a `Point` inside the requested bounds.
+  Each feature has `id`, `amount_bucket`, `waste_type`,
+  `road_condition`, and `reported_at`.
+- The same query returns `X-Cache: MISS` first, then `X-Cache: HIT`.
+- Different zoom values use different cache entries.
+- Nine bad requests return `422`: a missing bound, inverted bounds,
+  out-of-range latitude or longitude, and zoom outside the range.
+
+Known gap: one test expects `Cache-Control: public, max-age=...`.
+That is the old prototype behaviour. The design above says
+`private, max-age=<ttl>` with a tenant-scoped cache key.
+Confirm the correct header with the owner, then fix the test or the code.
+
+Run the tests when the service is up:
+
+```bash
+MAP_BASE_URL=http://localhost:8002 pytest tests/e2e/test_viewport_e2e.py
+```
+
 ## Limits and known gaps
 
 - Blocked by Feature 21 (PostGIS schema) per `SUB_MODULES.md`.
@@ -88,4 +121,5 @@ docker compose down
 
 - Palette page: [Palette loader and style tokens](palette.md) (Feature 25)
 - Catalogue entry: `SUB_MODULES.md`, Group 5, Feature 24 (`feat/obj2/viewport`, PS map, depends on 21)
+- TEST branch: `test/obj2/viewport-e2e`, file `tests/e2e/test_viewport_e2e.py` (commit `108fb0d`)
 - Owner guide (DOC, PR #153): `docs/map/guides/viewport-guide.md` on branch `docs/obj2/asangwapromise-commits/viewport-guide` (commit `c3572e0`) — linked here, not copied
