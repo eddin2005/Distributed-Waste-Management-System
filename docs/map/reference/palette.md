@@ -37,11 +37,11 @@ The feature has no HTTP API, so there is no OpenAPI file in `docs/api/` and no
 | Call | Returns | Notes |
 |---|---|---|
 | `load_palette(path=None)` | `Palette` | Reads and validates the file; raises `PaletteError`. Default path is `services/map/style/palette.json`. |
-| `get_palette(path=None)` | `Palette` | Cached copy, re-read only when the file's modification time changes. Use this on a request path. |
+| `get_palette(path=None)` | `Palette` | Cached copy, re-read only when the file's modification time changes. Use this on a request path. A missing file raises `PaletteError`, like `load_palette`. |
 | `Palette.amount_bucket(percent=None, *, flagged=False, reported_at=None, now=None)` | bucket mapping | Resolves a report to one of the six amount buckets. See the table below. |
 | `Palette.bucket(bucket_id)` | bucket mapping | Raises `PaletteError` for an unknown id. |
 | `Palette.road(condition_id)` | road mapping | Raises `PaletteError` for an unknown id. |
-| `Palette.style_properties(amount, road=None)` | `dict` | Style tokens for one GeoJSON feature: fill, opacity, outline, outline width, size, glyph, and optionally stroke, width, pattern, dash and casing. |
+| `Palette.style_properties(amount, road=None)` | `dict` | Style tokens for one GeoJSON feature: fill, opacity, outline, outline width, size, glyph, and optionally stroke, width, pattern, dash, casing, and `road_hatch_width` / `road_hatch_gap` for the cross-hatch pattern. |
 | `Palette.legend()` | `dict` | Both dimensions, sorted by `order`, plus two notes. One call gives the whole legend. |
 | `Palette.etag` | `str` | Weak validator `W/"dwms-palette-<16 characters>"`, derived from the file content, not from `version`. |
 | `Palette.ttl` | `timedelta` | `staleness.ttl_hours` as a duration. |
@@ -132,6 +132,8 @@ lookup time. The loader never returns a half-valid palette.
 | `fallback_bucket` names no amount bucket | The staleness fallback must exist |
 | A percentage is below 0, above 100, NaN or infinite | The value cannot be classified |
 | An opacity is outside (0, 1] | Malformed style |
+| `road_casing.opacity` is missing or outside (0, 1], or `extra_width` is negative | The casing would fail when style properties are rendered |
+| A cross-hatch road condition lacks `hatch_width` or `hatch_gap`, or a condition with another pattern sets them | The hatch geometry must exist exactly where the pattern needs it |
 | A bucket or condition id is unknown | Lookup failure |
 | A colour cannot be parsed or an opacity is outside [0, 1] in `flatten` | Composite failure |
 
@@ -146,8 +148,9 @@ python services/map/style/palette_contrast.py
 The test suite checks the schema, the content-derived ETag (including that
 reformatting the JSON does not change it), the bucket boundaries, the TTL
 boundary at 168 hours, the legend payload, glyph uniqueness, the size ramp, the
-contrast gates, road-pattern distinctness, the style tokens, the absence of colour
-literals in the service code, and nine deliberately broken palettes.
+contrast gates, road-pattern distinctness, the style tokens, the cross-hatch
+tokens, the absence of colour literals in the service code, and twelve
+deliberately broken palettes.
 
 The contrast script prints the measured tables and exits with status 1 when a
 pairing fails a floor. Paste its tables into a review when the palette changes.

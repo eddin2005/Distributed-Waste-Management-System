@@ -249,6 +249,31 @@ def test_style_properties_come_from_the_palette(palette):
     assert tokens["road_casing"] is not None
 
 
+def test_style_properties_expose_cross_hatch_geometry(palette):
+    amount = palette.amount_bucket(95)
+    impassable = palette.road("impassable")
+    tokens = palette.style_properties(amount, impassable)
+
+    assert tokens["road_hatch_width"] == float(impassable["hatch_width"])
+    assert tokens["road_hatch_gap"] == float(impassable["hatch_gap"])
+
+    solid = palette.style_properties(amount, palette.road("good"))
+    assert solid["road_hatch_width"] is None
+    assert solid["road_hatch_gap"] is None
+
+
+def test_legend_exposes_cross_hatch_geometry(palette):
+    roads = {
+        entry["id"]: entry for entry in palette.legend()["dimensions"][1]["entries"]
+    }
+    impassable = palette.road("impassable")
+
+    assert roads["impassable"]["hatch_width"] == float(impassable["hatch_width"])
+    assert roads["impassable"]["hatch_gap"] == float(impassable["hatch_gap"])
+    assert roads["good"]["hatch_width"] is None
+    assert roads["good"]["hatch_gap"] is None
+
+
 def test_no_hex_literals_outside_the_palette():
     offenders = []
     for path in sorted(SERVICE_ROOT.rglob("*.py")):
@@ -305,6 +330,18 @@ def test_no_hex_literals_outside_the_palette():
             lambda raw: raw["road_conditions"][0].update(dash=[6, 4]),
             id="dash-on-solid-line",
         ),
+        pytest.param(
+            lambda raw: raw["road_casing"].pop("opacity"),
+            id="missing-casing-opacity",
+        ),
+        pytest.param(
+            lambda raw: raw["road_conditions"][3].pop("hatch_gap"),
+            id="missing-hatch-gap",
+        ),
+        pytest.param(
+            lambda raw: raw["road_conditions"][0].update(hatch_width=1),
+            id="hatch-on-solid-line",
+        ),
     ],
 )
 def test_inconsistent_palettes_are_rejected(tmp_path, raw_palette, mutate):
@@ -320,3 +357,9 @@ def test_inconsistent_palettes_are_rejected(tmp_path, raw_palette, mutate):
 def test_missing_palette_file_reports_its_path(tmp_path):
     with pytest.raises(PaletteError, match="not found"):
         load_palette(tmp_path / "absent.json")
+
+
+def test_get_palette_reports_a_missing_file_as_palette_error(tmp_path):
+    """A request-path caller sees the loader's own error type, not FileNotFoundError."""
+    with pytest.raises(PaletteError, match="not found"):
+        get_palette(tmp_path / "absent.json")

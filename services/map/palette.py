@@ -286,6 +286,16 @@ def _validate_road_conditions(raw: Mapping[str, Any]) -> None:
                 raise PaletteError(f"{at}/dash must be null for pattern {pattern!r}")
             signature = (pattern,)
 
+        if pattern == "cross-hatch":
+            for key in ("hatch_width", "hatch_gap"):
+                _positive(road.get(key), f"{at}/{key}")
+        else:
+            for key in ("hatch_width", "hatch_gap"):
+                if road.get(key) is not None:
+                    raise PaletteError(
+                        f"{at}/{key} is only valid for the cross-hatch pattern"
+                    )
+
         if signature in signatures:
             raise PaletteError(
                 f"{at}/pattern repeats the style of {signatures[signature]!r}: road conditions "
@@ -298,7 +308,24 @@ def _validate_road_conditions(raw: Mapping[str, Any]) -> None:
         if not isinstance(casing, dict):
             raise PaletteError("'road_casing' must be an object")
         _hex(casing.get("stroke"), "/road_casing/stroke")
-        _positive(casing.get("extra_width"), "/road_casing/extra_width")
+        opacity = casing.get("opacity")
+        if (
+            isinstance(opacity, bool)
+            or not isinstance(opacity, (int, float))
+            or not 0 < float(opacity) <= 1
+        ):
+            raise PaletteError(
+                f"/road_casing/opacity must be within (0, 1], got {opacity!r}"
+            )
+        extra = casing.get("extra_width")
+        if (
+            isinstance(extra, bool)
+            or not isinstance(extra, (int, float))
+            or float(extra) < 0
+        ):
+            raise PaletteError(
+                f"/road_casing/extra_width must be a number >= 0, got {extra!r}"
+            )
 
 
 def _validate(raw: Any) -> None:
@@ -474,6 +501,12 @@ class Palette:
                     "road_width": float(road["width"]),
                     "road_pattern": road["pattern"],
                     "road_dash": list(road["dash"]) if road["dash"] else None,
+                    "road_hatch_width": float(road["hatch_width"])
+                    if road.get("hatch_width") is not None
+                    else None,
+                    "road_hatch_gap": float(road["hatch_gap"])
+                    if road.get("hatch_gap") is not None
+                    else None,
                 }
             )
             if self.road_casing is not None:
@@ -523,6 +556,12 @@ class Palette:
                             "width": float(road["width"]),
                             "pattern": road["pattern"],
                             "dash": list(road["dash"]) if road["dash"] else None,
+                            "hatch_width": float(road["hatch_width"])
+                            if road.get("hatch_width") is not None
+                            else None,
+                            "hatch_gap": float(road["hatch_gap"])
+                            if road.get("hatch_gap") is not None
+                            else None,
                         }
                         for road in sorted(
                             self.road_conditions, key=lambda item: item["order"]
@@ -579,6 +618,14 @@ def _cached(path: str, modified_ns: int) -> Palette:
 
 
 def get_palette(path: str | Path | None = None) -> Palette:
-    """Cached palette for request handling; re-reads only when the file changes."""
+    """Cached palette for request handling; re-reads only when the file changes.
+
+    A missing file raises :class:`PaletteError`, like :func:`load_palette`, so a
+    caller on a request path never has to catch two different error types.
+    """
     source = Path(path) if path is not None else DEFAULT_PALETTE_PATH
-    return _cached(str(source.resolve()), source.stat().st_mtime_ns)
+    try:
+        modified_ns = source.stat().st_mtime_ns
+    except OSError:
+        raise PaletteError(f"palette file not found: {source}") from None
+    return _cached(str(source.resolve()), modified_ns)
