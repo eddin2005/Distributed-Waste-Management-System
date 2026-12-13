@@ -164,7 +164,10 @@ pairing fails a floor. Paste its tables into a review when the palette changes.
   so Feature 40 must map `marker_glyph` to a symbol layer.
 - `cross-hatch` is not a native MapLibre line pattern. The renderer must draw it as
   two offset dashed lines, spaced by `hatch_gap`.
-- The contrast script runs by hand. No workflow runs it on a pull request yet.
+- The palette gate runs in GitHub Actions (`.github/workflows/palette.yml`): the
+  tests first, then the contrast script, and the job fails when either one fails.
+  On a pull request into the shared repository the check runs only once the base
+  branch contains that workflow file; until then it runs on the fork branch.
 - Feature 23 computes staleness on the location record; this module recomputes it
   only when a caller passes `reported_at`. The two must use the same TTL.
 
