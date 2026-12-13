@@ -11,13 +11,15 @@ Feature 24 gives the map one viewport endpoint. The client sends the map bounds 
 ```mermaid
 flowchart LR
   Client --> Gateway --> Map[services/map<br/>viewport endpoint]
-  Map --> PostGIS[(PostGIS<br/>Feature 21)]
+  Map --> PostGIS[(PostGIS store<br/>this feature)]
   Map --> Palette[palette loader<br/>Feature 25]
   Map --> Redis[(Redis cache)]
   Map -.->|"returns GeoJSON"| Client
 ```
 
-The endpoint reads the `locations` schema owned by Feature 21. It never writes to that schema. It uses the palette loader as a library. It calls no other HTTP service.
+Feature 24 is independent. It does not depend on Feature 21. It does not depend on any other feature.
+
+The endpoint reads location data through its own store. It never writes to another feature's schema. It uses the palette loader as a library. It calls no other HTTP service.
 
 ## API
 
@@ -41,7 +43,7 @@ Cache: Redis, key `viewport:<tenant_id>:<min_lon>:<min_lat>:<max_lon>:<max_lat>:
 
 ## Data model
 
-No new tables. The feature reads Feature 21 tables (waste locations, road segments) through PostGIS spatial predicates such as `ST_Within` / `ST_Intersects`. Every spatial query must use a GiST index; a viewport query without an index is a review blocker (see `CONTRIBUTING.md`). Redis holds short-lived viewport responses, keyed by bounds, zoom, filters, and palette version.
+No new tables in other features. This feature reads its own location tables through PostGIS spatial predicates such as `ST_Within` / `ST_Intersects`. Every spatial query must use a GiST index; a viewport query without an index is a review blocker (see `CONTRIBUTING.md`). Redis holds short-lived viewport responses, keyed by bounds, zoom, filters, and palette version.
 
 ## Configuration
 
@@ -62,7 +64,7 @@ Planned table — fill from the implementation. Expected cases:
 | Code | HTTP status | When |
 |---|---|---|
 | validation error | 422 | Missing/out-of-range bound, `min >= max`, or zoom outside 0-22 (owner guide Troubleshoot) |
-| `viewport store unavailable` | 503 | PostGIS starting/unreachable or table config mismatch |
+| `viewport store unavailable` | 503 | This feature's PostGIS store starting/unreachable or table config mismatch |
 | Tenant isolation | — | Cache keys are tenant-scoped; one tenant never sees another's markers |
 
 ## Run and test locally
@@ -82,7 +84,7 @@ docker compose down
 Feature 21 author: @SCK2005 (Sandra Colleh Kayeh). She did this work on her fork: branch `test/obj2/viewport-e2e`, file `tests/e2e/test_viewport_e2e.py`, commit `108fb0d`. TEST role for Feature 24: @mohaM904.
 File: `tests/e2e/test_viewport_e2e.py` (commit `108fb0d`).
 
-This is the Feature 21 emphasis for the MAP set. The e2e suite proves Feature 24 works against the Feature 21 PostGIS data it reads. Both must run together: the database (Feature 21) and this service (`services/map` on port 8002).
+This is the Feature 21 test emphasis for the MAP set. Feature 24 itself is independent. It does not need Feature 21 to run. These tests check this service alone on port 8002.
 
 The tests call the running service at `MAP_BASE_URL`
 (default `http://localhost:8002`). They check:
@@ -110,7 +112,7 @@ MAP_BASE_URL=http://localhost:8002 pytest tests/e2e/test_viewport_e2e.py
 
 ## Limits and known gaps
 
-- Blocked by Feature 21 (PostGIS schema) per `SUB_MODULES.md`.
+- Independent feature. It is not blocked by Feature 21 or by any other feature.
 - OpenAPI file `docs/api/map.openapi.yaml` lives in the owner's code branch (PR #153); embed it here once merged.
 - Owner guide known gap: the local prototype keys cache on `viewport:<bbox>:<zoom>` and emits `public, max-age=15` pending tenant-guard alignment with Features 17/18. The target design above (tenant-scoped key, `private` cache) is the agreed direction.
 - Clustering (Feature 27) and tiles (Feature 28) build on this endpoint; their contracts must not change this response shape without an ADR.
@@ -118,6 +120,6 @@ MAP_BASE_URL=http://localhost:8002 pytest tests/e2e/test_viewport_e2e.py
 ## Related
 
 - Palette page: [Palette loader and style tokens](palette.md) (Feature 25)
-- Catalogue entry: `SUB_MODULES.md`, Group 5, Feature 24 (`feat/obj2/viewport`, PS map, depends on 21)
+- Catalogue entry: `SUB_MODULES.md`, Group 5, Feature 24 (`feat/obj2/viewport`, PS map, independent)
 - TEST emphasis (Feature 21): `test/obj2/viewport-e2e`, `tests/e2e/test_viewport_e2e.py` (`108fb0d`), by @SCK2005 (Sandra Colleh Kayeh). Feature 24 TEST role: @mohaM904
 - Owner guide (DOC, PR #153): `docs/map/guides/viewport-guide.md` on branch `docs/obj2/asangwapromise-commits/viewport-guide` (commit `c3572e0`) — linked here, not copied
