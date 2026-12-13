@@ -79,7 +79,7 @@ docker compose down
 
 ## Feature 21 test emphasis — viewport e2e on `test/obj2/viewport-e2e`
 
-TEST owner: @mohaM904. File: `tests/e2e/test_viewport_e2e.py` (commit `108fb0d`, branch `test/obj2/viewport-e2e`).
+Feature 21 author: @SCK2005 (Sandra Colleh Kayeh). She did this work on her fork: branch `test/obj2/viewport-e2e`, file `tests/e2e/test_viewport_e2e.py`, commit `108fb0d`. TEST role for Feature 24: @mohaM904.
 File: `tests/e2e/test_viewport_e2e.py` (commit `108fb0d`).
 
 This is the Feature 21 emphasis for the MAP set. The e2e suite proves Feature 24 works against the Feature 21 PostGIS data it reads. Both must run together: the database (Feature 21) and this service (`services/map` on port 8002).
@@ -119,5 +119,5 @@ MAP_BASE_URL=http://localhost:8002 pytest tests/e2e/test_viewport_e2e.py
 
 - Palette page: [Palette loader and style tokens](palette.md) (Feature 25)
 - Catalogue entry: `SUB_MODULES.md`, Group 5, Feature 24 (`feat/obj2/viewport`, PS map, depends on 21)
-- TEST emphasis (Feature 21): `test/obj2/viewport-e2e`, `tests/e2e/test_viewport_e2e.py` (`108fb0d`), owner @mohaM904
+- TEST emphasis (Feature 21): `test/obj2/viewport-e2e`, `tests/e2e/test_viewport_e2e.py` (`108fb0d`), by @SCK2005 (Sandra Colleh Kayeh). Feature 24 TEST role: @mohaM904
 - Owner guide (DOC, PR #153): `docs/map/guides/viewport-guide.md` on branch `docs/obj2/asangwapromise-commits/viewport-guide` (commit `c3572e0`) — linked here, not copied
