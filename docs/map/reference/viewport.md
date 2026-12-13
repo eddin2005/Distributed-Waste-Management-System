@@ -43,7 +43,7 @@ Cache: Redis, key `viewport:<tenant_id>:<min_lon>:<min_lat>:<max_lon>:<max_lat>:
 
 ## Data model
 
-No new tables in other features. This feature reads its own location tables through PostGIS spatial predicates such as `ST_Within` / `ST_Intersects`. Every spatial query must use a GiST index; a viewport query without an index is a review blocker (see `CONTRIBUTING.md`). Redis holds short-lived viewport responses, keyed by bounds, zoom, filters, and palette version.
+No new tables in other features. This feature reads only its own location tables. It does not read Feature 21 tables. It reads them through PostGIS spatial predicates such as `ST_Within` / `ST_Intersects`. Every spatial query must use a GiST index; a viewport query without an index is a review blocker (see `CONTRIBUTING.md`). Redis holds short-lived viewport responses, keyed by bounds, zoom, filters, and palette version.
 
 ## Configuration
 
@@ -55,7 +55,7 @@ Planned — confirm names with the owner before anyone relies on them.
 | `REDIS_URL` | yes | none | Viewport cache |
 | `MAP_CACHE_TTL_SECONDS` | no | 15 | Redis viewport cache lifetime; `0` disables cache (BYPASS) |
 | `MAP_MAX_FEATURES_PER_QUERY` | no | 2000 | Result cap per request; response sets `X-Truncated` |
-| `LOCATIONS_DATABASE_URL` / `WASTE_LOCATIONS_TABLE` | yes | none | PostGIS connection and read table (owner guide troubleshooting) |
+| `LOCATIONS_DATABASE_URL` / `WASTE_LOCATIONS_TABLE` | yes | none | This feature's own PostGIS connection and its own read table (owner guide troubleshooting) |
 
 ## Errors
 
@@ -79,12 +79,12 @@ curl -i "http://localhost:8002/v1/viewport?min_lon=0.0&min_lat=0.0&max_lon=0.1&m
 docker compose down
 ```
 
-## Feature 21 test emphasis — viewport e2e on `test/obj2/viewport-e2e`
+## Viewport e2e test emphasis — tests by @SCK2005 on `test/obj2/viewport-e2e`
 
 Feature 21 author: @SCK2005 (Sandra Colleh Kayeh). She did this work on her fork: branch `test/obj2/viewport-e2e`, file `tests/e2e/test_viewport_e2e.py`, commit `108fb0d`. TEST role for Feature 24: @mohaM904.
 File: `tests/e2e/test_viewport_e2e.py` (commit `108fb0d`).
 
-This is the Feature 21 test emphasis for the MAP set. Feature 24 itself is independent. It does not need Feature 21 to run. These tests check this service alone on port 8002.
+Feature 24 itself is independent. It does not need Feature 21 to run. It does not read Feature 21 tables. These tests check this service alone on port 8002.
 
 The tests call the running service at `MAP_BASE_URL`
 (default `http://localhost:8002`). They check:
@@ -121,5 +121,5 @@ MAP_BASE_URL=http://localhost:8002 pytest tests/e2e/test_viewport_e2e.py
 
 - Palette page: [Palette loader and style tokens](palette.md) (Feature 25)
 - Catalogue entry: `SUB_MODULES.md`, Group 5, Feature 24 (`feat/obj2/viewport`, PS map, independent)
-- TEST emphasis (Feature 21): `test/obj2/viewport-e2e`, `tests/e2e/test_viewport_e2e.py` (`108fb0d`), by @SCK2005 (Sandra Colleh Kayeh). Feature 24 TEST role: @mohaM904
+- TEST emphasis: `test/obj2/viewport-e2e`, `tests/e2e/test_viewport_e2e.py` (`108fb0d`), by @SCK2005 (Sandra Colleh Kayeh), Feature 21 author. Test credit only. Feature 24 does not depend on Feature 21. Feature 24 TEST role: @mohaM904
 - Owner guide (DOC, PR #153): `docs/map/guides/viewport-guide.md` on branch `docs/obj2/asangwapromise-commits/viewport-guide` (commit `c3572e0`) — linked here, not copied
