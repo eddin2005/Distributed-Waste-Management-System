@@ -9,4 +9,3 @@ Draft reference pages for the MAP features. Feature 25 (palette) is in PR #243; 
 - [Clustering](reference/cluster.md) — Feature 27: draft, planned.
 - [MVT tile endpoint](reference/mvt-tiles.md) — Feature 28: draft, planned.
 - [Stale grey rendering](reference/stale-render.md) — Feature 29: draft.
-- [Map view and filters](reference/fe-map.md) — Feature 40: draft, planned.
