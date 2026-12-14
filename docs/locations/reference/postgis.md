@@ -298,4 +298,7 @@ GiST indexes, the `ON CONFLICT (id) DO NOTHING` clause, and an `upgrade` and
   container `DB`).
 - Request for this work: Discussion `#317`.
 - Feature 25 palette page: `docs/map/reference/palette.md` on the palette branch.
-- ADR for this schema (`docs/obj1/postgis-adr`): **planned**, not written.
+- ADR for this schema: `docs/architecture/adr/0002-locations-postgis-schema.md`,
+  proposed in PR #326. The catalogue calls this deliverable
+  `docs/obj1/postgis-adr`; that is the branch name, and the ADR lives under
+  `docs/architecture/adr/` with every other ADR.
