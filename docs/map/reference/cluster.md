@@ -65,6 +65,6 @@ Planned. The TEST deliverable is `test/obj2/cluster-zoom`: screenshots at low zo
 ## Related
 
 - [Viewport endpoint and cache](viewport.md) (Feature 24)
-- Palette page: `docs/map/reference/palette.md`, "Palette loader and style tokens" (Feature 25), for bucket order and `size_rank`. The page arrives with PR #243, so it is not a link here yet.
+- Palette page: `docs/map/reference/palette.md`, "Palette loader and style tokens" (Feature 25), for bucket order and `size_rank`. See [Palette loader and style tokens](palette.md).
 - Catalogue entry: `SUB_MODULES.md`, Group 5, Feature 27 (`feat/obj2/cluster`, PS map, depends on 24)
 - DOC deliverable: `docs/obj2/cluster-adr`
