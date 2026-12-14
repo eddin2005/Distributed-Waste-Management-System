@@ -242,6 +242,14 @@ a { color: #0b4f8a; text-decoration: none; }
 """
 
 
+PAGEBREAK = (
+    '\n\n<div class="pagebreak"></div>\n\n'
+    "```{=openxml}\n"
+    '<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n'
+    "```\n\n"
+)
+
+
 def load_pages(pages: list[str]) -> str:
     """Read the pages in order and convert the parts pandoc cannot print."""
     chapters: list[str] = []
@@ -257,8 +265,10 @@ def load_pages(pages: list[str]) -> str:
         chapters.append(text.strip())
     if missing:
         sys.exit("Cannot find these pages in docs/:\n  " + "\n  ".join(missing))
-    # Each chapter starts on a new sheet.
-    return '\n\n<div class="pagebreak"></div>\n\n'.join(chapters) + "\n"
+    # Each chapter starts on a new sheet. The HTML div breaks the page in the
+    # PDF; the raw OpenXML block breaks it in the DOCX. Each writer ignores the
+    # other marker, so one Markdown file serves every format.
+    return PAGEBREAK.join(chapters) + "\n"
 
 
 def find_chrome() -> str:
@@ -276,22 +286,94 @@ def run(command: list[str]) -> None:
         sys.exit(f"Command failed: {' '.join(command)}")
 
 
-def pandoc_common() -> list[str]:
+def pandoc_common(toc: bool = True) -> list[str]:
     """Metadata and options shared by every pandoc output."""
-    return [
+    options = [
         "-f", "markdown+pipe_tables",
         "-s",
-        "--toc",
-        "--toc-depth=2",
+    ]
+    if toc:
+        options += ["--toc", "--toc-depth=2"]
+    return options + [
         "--metadata", f"title={TITLE}",
         "--metadata", f"subtitle={SUBTITLE}",
         "--metadata", f"author={AUTHOR}",
     ]
 
 
+def headings_of(markdown: str) -> list[tuple[int, str]]:
+    """Return (level, title) for the H1 and H2 lines, skipping code fences."""
+    found: list[tuple[int, str]] = []
+    in_fence = False
+    for line in markdown.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        match = re.match(r"^(#{1,2}) +(.+?)\s*$", line)
+        if match:
+            found.append((len(match.group(1)), match.group(2)))
+    return found
+
+
+def write_docx_markdown(pack_md: Path, target_md: Path) -> None:
+    """Write the DOCX Markdown with a plain chapter list on its own page.
+
+    Word, LibreOffice and Google Docs all show this list at once. Pandoc's
+    --toc writes an empty Word field instead, which stays blank in every
+    reader until someone updates it by hand.
+    """
+    body = pack_md.read_text(encoding="utf-8")
+    # A plain bold line, not a heading, so the reader's outline stays clean.
+    lines = ["**Contents**", ""]
+    for level, title in headings_of(body):
+        if level == 1:
+            lines.append(f"- {title}")
+    contents = "\n".join(lines)
+    target_md.write_text(contents + PAGEBREAK + body, encoding="utf-8")
+
+
 def build_epub_or_docx(pack_md: Path, target: Path) -> None:
-    run(["pandoc", str(pack_md), *pandoc_common(), "-o", str(target)])
+    if target.suffix == ".docx":
+        docx_md = pack_md.with_name("pack_docx.md")
+        write_docx_markdown(pack_md, docx_md)
+        run(["pandoc", str(docx_md), *pandoc_common(toc=False), "-o", str(target)])
+        tidy_docx_tables(target)
+    else:
+        run(["pandoc", str(pack_md), *pandoc_common(), "-o", str(target)])
     print(f"{target.suffix.lstrip('.').upper()} written: {target}")
+
+
+def tidy_docx_tables(path: Path) -> None:
+    """Keep table rows whole and repeat the header row on each page.
+
+    Pandoc leaves both out, so a long table splits a row across two pages and
+    the reader loses the column titles on the next page.
+    """
+    import zipfile
+
+    def fix_table(match: re.Match) -> str:
+        table = match.group(0)
+        rows = list(re.finditer(r"<w:tr( [^>]*)?>(.*?)</w:tr>", table, re.S))
+        for index, row in enumerate(reversed(rows)):
+            attrs, body = row.group(1) or "", row.group(2)
+            props = "<w:cantSplit/>"
+            label = "<w:tblHeader/>" if index == len(rows) - 1 else ""
+            replacement = f"<w:tr{attrs}><w:trPr>{label}{props}</w:trPr>{body}</w:tr>"
+            table = table[: row.start()] + replacement + table[row.end() :]
+        return table
+
+    tmp = path.with_suffix(".tmp.docx")
+    with zipfile.ZipFile(path) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            data = src.read(item.filename)
+            if item.filename == "word/document.xml":
+                text = data.decode("utf-8")
+                text = re.sub(r"<w:tbl>.*?</w:tbl>", fix_table, text, flags=re.S)
+                data = text.encode("utf-8")
+            dst.writestr(item, data)
+    tmp.replace(path)
 
 
 def main() -> None:
