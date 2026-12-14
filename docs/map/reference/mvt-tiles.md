@@ -20,9 +20,11 @@ Feature 28 is the one dedicated-service feature in Group 5 (`DS map-tiles`, `SUB
 
 ## API
 
-From the owner's OpenAPI spec `docs/api/map-tiles.yaml` (v0.1.0, in PR #268) and `services/map-tiles/app/main.py`. The spec is copied here from PR #268 so this page renders on its own; PR #268 keeps the service code and tests:
+From the owner's OpenAPI spec `docs/api/map-tiles.yaml` (v0.1.0, in PR #268) and `services/map-tiles/app/main.py`. Embed the spec once it lands on this branch:
 
+```
 <swagger-ui src="../../api/map-tiles.yaml"/>
+```
 
 | Method | Path | Description |
 |---|---|---|
