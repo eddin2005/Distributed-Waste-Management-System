@@ -68,6 +68,6 @@ The palette suite checks the TTL boundary at 168 hours. Planned: the TEST delive
 
 ## Related
 
-- [Palette loader and style tokens](palette.md) (Feature 25) — bucket table, TTL, error list
+- Palette page: `docs/map/reference/palette.md`, "Palette loader and style tokens" (Feature 25), for the bucket table, the TTL and the error list. The page arrives with PR #243, so it is not a link here yet.
 - ADR 0001 — Palette v2.0.0: `docs/architecture/adr/0001-palette-v1.md`
 - Catalogue entry: `SUB_MODULES.md`, Group 5, Feature 29 (`feat/obj2/stale-render`, PS map, depends on 23)

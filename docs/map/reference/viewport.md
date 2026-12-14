@@ -119,7 +119,7 @@ MAP_BASE_URL=http://localhost:8002 pytest tests/e2e/test_viewport_e2e.py
 
 ## Related
 
-- Palette page: [Palette loader and style tokens](palette.md) (Feature 25)
+- Palette page: `docs/map/reference/palette.md`, "Palette loader and style tokens" (Feature 25). The page arrives with PR #243, so it is not a link here yet.
 - Catalogue entry: `SUB_MODULES.md`, Group 5, Feature 24 (`feat/obj2/viewport`, PS map, independent)
 - TEST emphasis: `test/obj2/viewport-e2e`, `tests/e2e/test_viewport_e2e.py` (`108fb0d`), by @SCK2005 (Sandra Colleh Kayeh), Feature 21 author. Test credit only. Feature 24 does not depend on Feature 21. Feature 24 TEST role: @mohaM904
 - Owner guide (DOC, PR #153): `docs/map/guides/viewport-guide.md` on branch `docs/obj2/asangwapromise-commits/viewport-guide` (commit `c3572e0`) — linked here, not copied

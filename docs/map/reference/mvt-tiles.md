@@ -86,6 +86,6 @@ Tests present in the owner's branch: `services/map-tiles/tests/test_main.py` (he
 ## Related
 
 - [Viewport endpoint and cache](viewport.md) (Feature 24) — the feature this one depends on
-- [Palette loader and style tokens](palette.md) (Feature 25)
+- Palette page: `docs/map/reference/palette.md`, "Palette loader and style tokens" (Feature 25). The page arrives with PR #243, so it is not a link here yet.
 - Catalogue entry: `SUB_MODULES.md`, Group 5, Feature 28 (`feat/obj2/mvt-tiles`, DS `map-tiles`, depends on 24)
 - Owner's pull request: #268 (upstream, base `feat/obj2/mvt-tiles`)

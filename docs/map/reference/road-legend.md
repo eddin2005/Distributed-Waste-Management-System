@@ -110,7 +110,7 @@ python services/map/style/palette_contrast.py
 
 ## Related
 
-- [Palette loader and style tokens](palette.md) (Feature 25) — full road table and error list
+- Palette page: `docs/map/reference/palette.md`, "Palette loader and style tokens" (Feature 25), for the full road table and error list. The page arrives with PR #243, so it is not a link here yet.
 - ADR 0001 — Palette v2.0.0: `docs/architecture/adr/0001-palette-v1.md`
 - Owner code: `frontend/src/components/map/road-style.ts`, `road-layer.tsx`, `map-legend.tsx` + tests, branch `feat/obj2/road-legend` on `nyetam802/Distributed-Waste-Management-System` (`003337e`)
 - DOC tutorial (Feature 25 DOC, also covers road styling): `docs/guides/palette-marker-style-tutorial.md` by @kulaban-kyle (branch `docs/obj2/Kulaban_Kyle/palette-adr`, commit `4618e18`) — linked here, not copied
