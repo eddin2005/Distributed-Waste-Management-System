@@ -105,6 +105,8 @@ missing page, a bad navigation entry and a configuration error. It does not catc
 a wrong fact: that is why this page states the last real test result instead of a
 green badge.
 
+To rebuild the PDF presentation pack, run `python3 scripts/build_map_pack.py`.
+
 !!! note "Planned"
     A CI job that runs the Feature 21, 25 and 28 suites on every pull request is
     **planned**. The palette workflow in PR #243 already runs the Feature 25 suite
