@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """Build MAP-documentation-pack.pdf from the MAP doc pages.
 
-One command:
+One command (PDF, the default):
 
     python3 scripts/build_map_pack.py
+
+To write every format in one run:
+
+    python3 scripts/build_map_pack.py --format all
+
+That writes MAP-documentation-pack.pdf, .html, .epub and .docx.
 
 The script reads the Markdown pages listed in PAGES, converts the two MkDocs
 extensions that pandoc cannot print (admonition boxes and Mermaid diagrams),
 then writes the PDF with pandoc and headless Chrome. No LaTeX is needed.
 
 Options:
+    --format KIND   pdf (default), html, epub, docx or all
     --out PATH      write the PDF here (default MAP-documentation-pack.pdf)
     --keep          keep the temporary build folder and print its path
     --html-only     stop after the HTML, do not print a PDF
@@ -269,17 +276,52 @@ def run(command: list[str]) -> None:
         sys.exit(f"Command failed: {' '.join(command)}")
 
 
+def pandoc_common() -> list[str]:
+    """Metadata and options shared by every pandoc output."""
+    return [
+        "-f", "markdown+pipe_tables",
+        "-s",
+        "--toc",
+        "--toc-depth=2",
+        "--metadata", f"title={TITLE}",
+        "--metadata", f"subtitle={SUBTITLE}",
+        "--metadata", f"author={AUTHOR}",
+    ]
+
+
+def build_epub_or_docx(pack_md: Path, target: Path) -> None:
+    run(["pandoc", str(pack_md), *pandoc_common(), "-o", str(target)])
+    print(f"{target.suffix.lstrip('.').upper()} written: {target}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the MAP documentation pack.")
-    parser.add_argument("--out", default=str(REPO / "MAP-documentation-pack.pdf"))
+    parser.add_argument(
+        "--out",
+        default=str(REPO / "MAP-documentation-pack.pdf"),
+        help="output file (default MAP-documentation-pack.pdf)",
+    )
+    parser.add_argument(
+        "--format",
+        default="pdf",
+        choices=["pdf", "html", "epub", "docx", "all"],
+        help="output format; 'all' writes PDF, HTML, EPUB and DOCX (default: pdf)",
+    )
     parser.add_argument("--keep", action="store_true", help="keep the temporary build folder")
-    parser.add_argument("--html-only", action="store_true", help="build the HTML only")
+    parser.add_argument(
+        "--html-only", action="store_true", help="build the HTML only (same as --format html)"
+    )
     args = parser.parse_args()
 
     if not shutil.which("pandoc"):
         sys.exit("Cannot find pandoc. Install it first.")
 
     out = Path(args.out).resolve()
+    base = out.with_suffix("")
+    if args.html_only:
+        args.format = "html"
+    want = {"pdf", "html", "epub", "docx"} if args.format == "all" else {args.format}
+
     build = Path(tempfile.mkdtemp(prefix="map-pack-"))
     pack_md = build / "pack.md"
     head_html = build / "head.html"
@@ -293,52 +335,51 @@ def main() -> None:
         [
             "pandoc",
             str(pack_md),
-            "-f", "markdown+pipe_tables",
-            "-s",
-            "--toc",
-            "--toc-depth=2",
-            "--metadata", f"title={TITLE}",
-            "--metadata", f"subtitle={SUBTITLE}",
-            "--metadata", f"author={AUTHOR}",
+            *pandoc_common(),
             "--include-in-header", str(head_html),
             "-o", str(pack_html),
         ]
     )
 
-    if args.html_only:
-        target = out.with_suffix(".html")
+    if "html" in want:
+        target = base.with_suffix(".html")
         shutil.copyfile(pack_html, target)
         print(f"HTML written: {target}")
-        return
 
-    run(
-        [
-            find_chrome(),
-            "--headless",
-            "--no-sandbox",
-            "--disable-gpu",
-            "--no-pdf-header-footer",
-            "--virtual-time-budget=10000",
-            f"--print-to-pdf={out}",
-            pack_html.as_uri(),
-        ]
-    )
+    for suffix in ("epub", "docx"):
+        if suffix in want:
+            build_epub_or_docx(pack_md, base.with_suffix(f".{suffix}"))
 
-    pages = "unknown"
-    if shutil.which("pdfinfo"):
-        info = subprocess.run(["pdfinfo", str(out)], capture_output=True, text=True)
-        match = re.search(r"^Pages:\s+(\d+)", info.stdout, re.M)
-        if match:
-            pages = match.group(1)
-    print(f"PDF written: {out} ({pages} pages)")
+    if "pdf" in want:
+        pdf = base.with_suffix(".pdf")
+        run(
+            [
+                find_chrome(),
+                "--headless",
+                "--no-sandbox",
+                "--disable-gpu",
+                "--no-pdf-header-footer",
+                "--virtual-time-budget=10000",
+                f"--print-to-pdf={pdf}",
+                pack_html.as_uri(),
+            ]
+        )
 
-    if shutil.which("pdftotext"):
-        text = subprocess.run(
-            ["pdftotext", str(out), "-"], capture_output=True, text=True
-        ).stdout
-        for mark in ("!!!", "flowchart", "mermaid"):
-            if mark in text:
-                print(f"Warning: '{mark}' still appears in the PDF text.")
+        pages = "unknown"
+        if shutil.which("pdfinfo"):
+            info = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True)
+            match = re.search(r"^Pages:\s+(\d+)", info.stdout, re.M)
+            if match:
+                pages = match.group(1)
+        print(f"PDF written: {pdf} ({pages} pages)")
+
+        if shutil.which("pdftotext"):
+            text = subprocess.run(
+                ["pdftotext", str(pdf), "-"], capture_output=True, text=True
+            ).stdout
+            for mark in ("!!!", "flowchart", "mermaid"):
+                if mark in text:
+                    print(f"Warning: '{mark}' still appears in the PDF text.")
 
     if args.keep:
         print(f"Build folder kept: {build}")
