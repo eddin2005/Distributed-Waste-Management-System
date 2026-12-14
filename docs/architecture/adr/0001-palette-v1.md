@@ -169,10 +169,11 @@ than replacing it. Following review feedback (GitHub Copilot, PR #124), the
 degraded road stroke is migrated to `#C86A00`, which preserves the hue, keeps
 the dash pattern, and measures **3.34:1** — above the 3:1 graphic floor.
 
-`README.md` has always specified `#C86A00` for degraded roads, so v1.0.0's
-`#F57F17` was a **departure from the brief, not an implementation of it**.
-v1.0.1 restores the documented value; nothing outside this ADR ever recorded
-`#F57F17` as mandated.
+The README originally specified `#F57F17` for degraded roads. This PR updates
+that value to `#C86A00` (v1.0.1) to meet the 3:1 graphic contrast floor. The
+initial v1.0.0 shipped `#F57F17` at 2.33:1 against the reference basemap, which
+failed SC 1.4.11. v1.0.1 restores a compliant value while preserving the hue
+and the dash pattern.
 
 The contrast gate in `services/map/style/palette_contrast.py` now requires
 every road stroke to meet the configured graphic contrast floor; dash patterns
