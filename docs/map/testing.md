@@ -16,8 +16,6 @@ database.
 | Feature | Test file | Result | Command |
 |---|---|---|---|
 | 21 — PostGIS schema | `services/locations/tests/test_postgis_schema_and_seed.py` | **13 passed** | `PYTHONPATH=src python -m pytest -q` in `services/locations` |
-| 22 — MQTT ingestion | none found; see [the Feature 22 page](../locations/reference/mqtt-ingest.md) | **None** | — |
-| 23 — Staleness TTL | none found; see [the Feature 23 page](../locations/reference/staleness.md) | **None** | — |
 | 24 — Viewport endpoint | `tests/e2e/test_viewport_e2e.py` (branch `test/obj2/viewport-e2e`) | **Not run** | `MAP_BASE_URL=http://localhost:8002 pytest tests/e2e/test_viewport_e2e.py` |
 | 25 — Palette | `services/map/tests/test_palette.py` | **48 passed** | `python -m pytest -q` in `services/map` |
 | 26 — Road style and legend | `frontend/src/components/map/road-layer.test.tsx`, `map-legend.test.tsx` | **Not run** | `pnpm vitest run` (no `package.json` on that branch) |
@@ -68,9 +66,8 @@ points until it reads real locations, and no cache exists yet.
 - **Feature 26.** The owner's branch holds only `frontend/src`. There is no
   `package.json`, no lock file and no test runner configuration, so `vitest`
   cannot start.
-- **Features 22, 23, 27 and 29.** I found no branch with code for these features
-  when this page was written. Features 22 and 23 have their own pages, which say
-  what is planned.
+- **Features 27 and 29.** I found no branch with code for these features
+  when this page was written.
 
 ## Run the suites yourself
 

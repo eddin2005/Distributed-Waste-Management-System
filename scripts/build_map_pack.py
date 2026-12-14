@@ -47,8 +47,6 @@ PAGES = [
     "map/reference/mvt-tiles.md",
     "map/reference/stale-render.md",
     "map/testing.md",
-    "locations/reference/mqtt-ingest.md",
-    "locations/reference/staleness.md",
 ]
 
 TITLE = "MAP documentation pack"
