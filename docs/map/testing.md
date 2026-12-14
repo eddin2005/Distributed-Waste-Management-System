@@ -107,6 +107,20 @@ green badge.
 
 To rebuild the PDF presentation pack, run `python3 scripts/build_map_pack.py`. Add `--format all` to also write the HTML, EPUB and DOCX files.
 
+## Preview on Read the Docs
+
+Each pull request that changes the docs gets a preview build on Read the Docs. Open it with this URL pattern, where `<PR>` is the pull request number:
+
+```
+https://sas-bergson-distributed-waste-management-system--<PR>.org.readthedocs.build/en/<PR>/
+```
+
+You can also open it from the pull request: find the check named
+`docs/readthedocs.org:sas-bergson-distributed-waste-management-system` and click
+**Details**. A push to the pull request branch rebuilds the preview in about
+40 seconds. The preview shows only that branch. If the build fails, the last
+good copy stays online and new pages return `404`.
+
 !!! note "Planned"
     A CI job that runs the Feature 21, 25 and 28 suites on every pull request is
     **planned**. The palette workflow in PR #243 already runs the Feature 25 suite
