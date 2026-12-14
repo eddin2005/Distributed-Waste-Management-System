@@ -1,6 +1,6 @@
 # PostGIS schema and seeding (Feature 21)
 
-**Service:** `services/locations` · **Owner (IMP):** Sandra Colleh Kayeh (@SCK2005) · **Status:** code exists only on her fork, branch `feat/obj1/postgis` at commit `1921eb6`; not merged into the team branch
+**Service:** `services/locations` · **Owner (IMP):** Sandra Colleh Kayeh (@SCK2005) · **Status:** code exists only on her fork, branch `feat/obj1/postgis` at commit `1921eb6`; not merged yet (PR #331)
 
 ## Purpose
 
@@ -9,9 +9,8 @@ segments. It creates the `locations` schema, the two tables, the enum types, the
 GiST spatial indexes, one Alembic migration, and a deterministic seed.
 
 The code lives on @SCK2005's fork only, at commit `1921eb6` of her branch
-`feat/obj1/postgis`. The team branch `feat/obj1/postgis` in
-`sas-bergson/Distributed-Waste-Management-System` is still empty at `b65013d`, so
-no part of this schema is merged. This page is new documentation.
+`feat/obj1/postgis`. It is not merged yet (see PR #331, which replaces the
+earlier PR #319). This page is new documentation.
 
 ## Where it fits
 
@@ -19,7 +18,8 @@ no part of this schema is merged. This page is new documentation.
 flowchart LR
   R["Report API<br/>Feature 18"] --> W[(locations.waste_locations)]
   M["MQTT ingestion<br/>Feature 22"] --> W
-  S["Signed-in reporters<br/>citizen, field agent, bin"] --> R
+  I["Idempotency middleware<br/>Feature 20"] --> R
+  S["Signed-in reporters<br/>citizen, field agent, bin"] --> I
   W --> G{{"PostGIS<br/>srid 4326"}}
   D[(locations.road_segments)] --> G
   G --> Q["Spatial queries<br/>bbox, radius"]
@@ -56,7 +56,7 @@ One row is one waste report or one bin reading.
 | `status` | `locations.report_status` | no | `'active'` | Lifecycle state of the report |
 | `notes` | `text` | yes | none | Free text from the reporter |
 | `photo_url` | `text` | yes | none | Link to an attached photo (Feature 19) |
-| `idempotency_key` | `varchar(128)` | yes | none | Client key that stops a double insert |
+| `idempotency_key` | `varchar(255)` | yes | none | Client key that stops a double insert |
 | `observed_at` | `timestamptz` | no | `now()` | When the deposit was seen; staleness uses this |
 | `created_at` | `timestamptz` | no | `now()` | Insert time |
 | `updated_at` | `timestamptz` | no | `now()` | Last write time |
@@ -116,6 +116,13 @@ The radius helper does not use `idx_waste_locations_geom`. It casts `geom` to
 `geography` to measure in metres, and PostgreSQL cannot use an index on the plain
 `geom` column for that expression. A radius query needs an expression index on
 `geography(geom)`; none exists yet, so it is **planned**.
+
+The unique index on `(tenant_id, idempotency_key)` is the database-level guard
+against duplicate rows. The Feature 20 middleware (idempotency) scopes keys by
+tenant, actor, method, path and key in Redis, which is a wider scope than the
+database index. The database index is the final authority: if two different actors
+in one tenant send the same key, the database rejects the second insert. The
+middleware is the first filter; the database is the source of truth.
 
 ## Migrations
 
@@ -275,10 +282,9 @@ the extension, the schema, both geometry types, the GiST indexes, the
 
 ## Limits and known gaps
 
-- **Not merged.** The code is on @SCK2005's fork at `1921eb6`. PR #319 proposes
-  it to the team branch `feat/obj1/postgis`, but that branch still holds only
-  `b65013d`. PR #319 also shows older fork commits, so it lists files that belong
-  to other features. The fix is one clean branch with only commit `1921eb6`.
+- **Not merged.** The code is on @SCK2005's fork at `1921eb6`. PR #331 proposes
+  it to `main` (replacing the earlier PR #319). The fix is one clean branch with
+  only commit `1921eb6`.
 - **Table name is open.** The report API work (PR #95) creates
   `locations.waste_reports`. This schema creates `locations.waste_locations`. The
   team must pick one name before both branches merge.
@@ -297,9 +303,8 @@ the extension, the schema, both geometry types, the GiST indexes, the
 - Implementation: @SCK2005's fork `SCK2005/Distributed-Waste-Management-System`,
   branch `feat/obj1/postgis`, commit `1921eb6`, folder `services/locations/`. Not
   merged into `sas-bergson/Distributed-Waste-Management-System`.
-- Pull request: `#319` on `sas-bergson/Distributed-Waste-Management-System`, base
-  `feat/obj1/postgis`. The team branch is empty at `b65013d`, so the pull request
-  is the only route for this code.
+- Pull request: `#331` on `sas-bergson/Distributed-Waste-Management-System`, base
+  `main` (replaces the earlier PR #319).
 - Catalogue entry: `SUB_MODULES.md`, Group 4, Feature 21 (`feat/obj1/postgis`,
   container `DB`).
 - Request for this work: Discussion `#317`.
