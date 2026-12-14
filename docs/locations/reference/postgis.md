@@ -101,7 +101,7 @@ colour.
 
 | Index | Table | Definition | Purpose |
 |---|---|---|---|
-| `idx_waste_locations_geom` | `waste_locations` | GiST on `geom` | Bounding-box and radius search |
+| `idx_waste_locations_geom` | `waste_locations` | GiST on `geom` | Bounding-box search |
 | `idx_waste_locations_tenant_status` | `waste_locations` | btree on `(tenant_id, status)` | Tenant listing by state |
 | `idx_waste_locations_observed_at` | `waste_locations` | btree on `observed_at` | Staleness sweep by age |
 | `idx_waste_locations_idempotency` | `waste_locations` | unique btree on `(tenant_id, idempotency_key)` where `idempotency_key IS NOT NULL` | One row per client key per tenant |
@@ -111,6 +111,11 @@ colour.
 Both GiST indexes are created explicitly. The models set
 `spatial_index=False` on `geoalchemy2.Geometry`, so GeoAlchemy does not add a
 second index.
+
+The radius helper does not use `idx_waste_locations_geom`. It casts `geom` to
+`geography` to measure in metres, and PostgreSQL cannot use an index on the plain
+`geom` column for that expression. A radius query needs an expression index on
+`geography(geom)`; none exists yet, so it is **planned**.
 
 ## Migrations
 
@@ -154,7 +159,7 @@ The data is deterministic. Timestamps count back from one fixed reference time,
 | Seed | Rows | What it covers |
 |---|---|---|
 | `locations.waste_locations` | 6 | All six amount buckets; `citizen`, `field_agent`, and `iot_bin` sources; one `stale` row observed 10 days back |
-| `locations.road_segments` | 4 | All four road conditions; four named streets in Yaoundé |
+| `locations.road_segments` | 4 | All four road conditions; four named road segments in Yaoundé |
 
 The row `11111111-1111-4111-8111-111111111106` is older than the 7-day staleness
 rule on purpose. It gives the map a record that must render as stale (Feature 29).
@@ -177,8 +182,9 @@ opens no connection.
 | `select_waste_locations_within_meters(longitude, latitude, radius_meters, tenant_id='default', limit=100)` | `ST_DWithin` on `geography` and tenant | 100 |
 | `select_road_segments_in_bbox(min_lon, min_lat, max_lon, max_lat, tenant_id='default', limit=2000)` | `ST_Intersects` on road geometry and tenant | 2000 |
 
-The waste-location builders also select `ST_AsGeoJSON(geom)`, so a caller can send
-the geometry straight to a client without a second query.
+The two bounding-box builders also select `ST_AsGeoJSON(geom)`, so a caller can
+send the geometry straight to a client without a second query. The radius builder
+returns the model rows only.
 
 Every builder filters on `tenant_id`, but the default value is `'default'`. A
 caller that forgets the tenant reads the default tenant, not all tenants.
@@ -255,12 +261,12 @@ because PostgreSQL 13 and later include `gen_random_uuid()`.
 pytest -q
 ```
 
-The suite needs no database. It checks the five enums against the palette
-identifiers, checks the seed data (unique UUIDs, valid coordinates, all buckets,
-all conditions, at least one active and one stale row), and reads the SQL and
-migration files to confirm the extension, the schema, both geometry types, the
-GiST indexes, the `ON CONFLICT (id) DO NOTHING` clause, and an `upgrade` and
-`downgrade` pair.
+The suite needs no database. It pins the amount buckets and road conditions to the
+palette identifiers, checks that every enum has its expected values, checks the
+seed data (unique UUIDs, valid coordinates, all buckets, all conditions, at least
+one active and one stale row), and reads the SQL and migration files to confirm
+the extension, the schema, both geometry types, the GiST indexes, the
+`ON CONFLICT (id) DO NOTHING` clause, and an `upgrade` and `downgrade` pair.
 
 !!! note "Planned"
     The tests read files and Python objects only. A live-database test, a
