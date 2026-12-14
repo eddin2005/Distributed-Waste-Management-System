@@ -1,6 +1,6 @@
 # PostGIS schema and seeding (Feature 21)
 
-**Service:** `services/locations` · **Owner (IMP):** Sandra Colleh Kayeh (@SCK2005) · **Status:** built on branch `feat/obj1/postgis` (commit `1921eb6`), not merged
+**Service:** `services/locations` · **Owner (IMP):** Sandra Colleh Kayeh (@SCK2005) · **Status:** code exists only on her fork, branch `feat/obj1/postgis` at commit `1921eb6`; not merged into the team branch
 
 ## Purpose
 
@@ -8,9 +8,10 @@ Feature 21 owns the PostgreSQL + PostGIS storage for waste locations and road
 segments. It creates the `locations` schema, the two tables, the enum types, the
 GiST spatial indexes, one Alembic migration, and a deterministic seed.
 
-This page describes the code as it exists on `feat/obj1/postgis` at commit
-`1921eb6`. Nothing here is merged into `feat/obj1/postgis` upstream yet, and this
-page is new documentation.
+The code lives on @SCK2005's fork only, at commit `1921eb6` of her branch
+`feat/obj1/postgis`. The team branch `feat/obj1/postgis` in
+`sas-bergson/Distributed-Waste-Management-System` is still empty at `b65013d`, so
+no part of this schema is merged. This page is new documentation.
 
 ## Where it fits
 
@@ -268,9 +269,10 @@ GiST indexes, the `ON CONFLICT (id) DO NOTHING` clause, and an `upgrade` and
 
 ## Limits and known gaps
 
-- **Not merged.** PR #319 carries this work, but the branch also holds older
-  commits from the author's fork, so the pull request shows files that belong to
-  other features. The fix is one clean branch with only commit `1921eb6`.
+- **Not merged.** The code is on @SCK2005's fork at `1921eb6`. PR #319 proposes
+  it to the team branch `feat/obj1/postgis`, but that branch still holds only
+  `b65013d`. PR #319 also shows older fork commits, so it lists files that belong
+  to other features. The fix is one clean branch with only commit `1921eb6`.
 - **Table name is open.** The report API work (PR #95) creates
   `locations.waste_reports`. This schema creates `locations.waste_locations`. The
   team must pick one name before both branches merge.
@@ -286,10 +288,12 @@ GiST indexes, the `ON CONFLICT (id) DO NOTHING` clause, and an `upgrade` and
 
 ## Related
 
-- Implementation: branch `feat/obj1/postgis`, commit `1921eb6`, folder
-  `services/locations/`.
+- Implementation: @SCK2005's fork `SCK2005/Distributed-Waste-Management-System`,
+  branch `feat/obj1/postgis`, commit `1921eb6`, folder `services/locations/`. Not
+  merged into `sas-bergson/Distributed-Waste-Management-System`.
 - Pull request: `#319` on `sas-bergson/Distributed-Waste-Management-System`, base
-  `feat/obj1/postgis`.
+  `feat/obj1/postgis`. The team branch is empty at `b65013d`, so the pull request
+  is the only route for this code.
 - Catalogue entry: `SUB_MODULES.md`, Group 4, Feature 21 (`feat/obj1/postgis`,
   container `DB`).
 - Request for this work: Discussion `#317`.
