@@ -1,10 +1,10 @@
 # ADR 0002 — Locations PostGIS schema: two tables, typed enums, GiST indexes
 
-- **Status:** Proposed (accept when PR #319 merges into `feat/obj1/postgis`)
-- **Date:** Week 3
+- **Status:** Proposed (accept when PR #331 merges into `main`)
+- **Date:** 2026-12-01
 - **Objective:** 1 — collect waste-location information
 - **Feature:** 21 — PostGIS schema & seeding
-- **Author:** Asiru Abdullahi Yakubu (ICTU20261113) — DOC role
+- **Author:** Asiru Abdullahi Yakubu — DOC role
 - **Supersedes:** nothing · **Superseded by:** nothing
 - **Implementation:** `services/locations/` on @SCK2005's fork (`SCK2005/Distributed-Waste-Management-System`), branch `feat/obj1/postgis`, commit `1921eb6`. Not merged.
 - **Reference page:** `docs/locations/reference/postgis.md` (PR #324)
@@ -74,9 +74,9 @@ Five PostgreSQL enum types hold the categorical values:
 |---|---|---|
 | `locations.amount_bucket` | `empty`, `low`, `moderate`, `high`, `overflow`, `unknown` | Palette bucket ids |
 | `locations.road_condition` | `good`, `degraded`, `unpaved`, `impassable` | Palette road ids |
-| `locations.waste_type` | organic, plastic, metal, glass, mixed, hazardous, construction, electronic, other | Report API |
+| `locations.waste_type` | organic, plastic, metal, glass, mixed, hazardous, construction, electronic, other | Report API (values still to be agreed; see Open questions) |
 | `locations.location_source` | `citizen`, `field_agent`, `iot_bin` | Report API |
-| `locations.report_status` | `active`, `stale`, `resolved`, `rejected` | Report API, staleness sweep |
+| `locations.report_status` | `active`, `stale`, `resolved`, `rejected` | Report API, staleness sweep (values still to be agreed; see Open questions) |
 
 A database enum rejects a value the application invents, and the Python models
 read the same values from `locations_db/enums.py`, so one list of strings serves
@@ -97,7 +97,11 @@ that filters on tenant before geometry keeps the GiST index selective.
 Row-level security is **not** part of this decision. Tenant isolation today is a
 `WHERE tenant_id = ...` clause that the caller must add, and the helpers default
 to `'default'`. A caller that forgets the argument reads the default tenant
-instead of failing. A policy and a non-default fallback are **planned**.
+instead of failing. This is a **known risk** that crosses features: the JWT scope
+resolver in Feature 20 has the same shape (a missing tenant claim becomes
+`'default'`). The intended behaviour is to **fail closed** — a missing tenant
+should raise an error, not silently read the default tenant. A policy and a
+non-default fallback are **planned**.
 
 ### GiST index on each geometry column
 
@@ -114,6 +118,17 @@ spatial index, and the index name is readable in `\d`.
 `(tenant_id, idempotency_key)` with the predicate `idempotency_key IS NOT NULL`.
 A retry with the same key and tenant cannot insert a second row, and a report
 without a key is unaffected because nulls never enter a partial index.
+
+The `idempotency_key` column is `varchar(255)`, matching the Feature 20
+middleware, which accepts keys of 1 to 255 characters. A key longer than 255
+characters passes neither layer.
+
+The database index is the final authority on idempotency. The Feature 20
+middleware scopes keys by tenant, actor, method, path and key in Redis, which is
+a wider scope than the database index. Two different actors in one tenant who send
+the same key would collide in the database but not in Redis. The database index
+is the source of truth; the middleware is the first filter. This matches the
+Feature 20 ADR (once it exists).
 
 The seed uses a different mechanism for the same goal: fixed UUIDs and
 `ON CONFLICT (id) DO NOTHING`.
@@ -197,8 +212,17 @@ the ids are fixed UUIDs. Two runs against the same database leave the same rows.
 
 - **Table name.** `locations.waste_reports` (PR #95) or `locations.waste_locations`
   (this schema). Decision owner: the Feature 18 and Feature 21 implementers.
+- **Waste type and report status values.** The schema defines `waste_type` values
+  (organic, plastic, metal, glass, mixed, hazardous, construction, electronic,
+  other) and `report_status` values (active, stale, resolved, rejected). The
+  Feature 18 API tests, the tutorial and the middleware tests use `waste_type`
+  "household" and statuses open, collection_requested, collected, invalid. These
+  two sets do not match. The values must be reconciled before this ADR is
+  accepted — either the schema adopts the API values or the API adopts the schema
+  values. Decision owner: Feature 18 and Feature 21 implementers, in a
+  Discussion.
 - **Tenant fallback.** Should a missing tenant raise, instead of reading
-  `'default'`?
+  `'default'`? (Known risk; intended behaviour is to fail closed.)
 - **Retention.** How long are `resolved` and `rejected` rows kept?
 - **Partitioning.** Is a monthly partition on `observed_at` needed once the table
   grows?
@@ -213,7 +237,7 @@ the ids are fixed UUIDs. Two runs against the same database leave the same rows.
   `sql/001_init_postgis.sql`, `sql/002_seed_sample_data.sql`,
   `src/locations_db/{models,enums,queries,seed,seed_data}.py`,
   `tests/test_postgis_schema_and_seed.py`
-- Pull request: `#319` (base `feat/obj1/postgis`)
+- Pull request: `#331` (base `main`, replaces the earlier PR #319)
 - Reference page and its review thread: `#324`
 - Related decision: ADR 0001 — palette ids (`empty` … `unknown`,
   `good` … `impassable`)
