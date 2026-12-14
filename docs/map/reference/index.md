@@ -7,3 +7,6 @@ Reference pages for the `services/map` module.
 - [Clustering](cluster.md) — Feature 27: low-zoom cluster bubbles from the viewport response. Draft, planned.
 - [MVT tile endpoint](mvt-tiles.md) — Feature 28: `GET /v1/api/tiles/{z}/{x}/{y}.mvt`, tenant JWT. Owner @cheerybrilliant, PR #268.
 - [Stale grey rendering](stale-render.md) — Feature 29: reports older than the TTL render as `unknown`. Draft.
+
+See [How the MAP features are tested](../testing.md) for the test command and the
+last recorded result of each suite.

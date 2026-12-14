@@ -1,6 +1,6 @@
 # MVT tile endpoint (Feature 28)
 
-**Service:** `map-tiles` · **Owner (IMP):** Takow Brilliant Cheery (@cheerybrilliant) · **DOC assembly:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — written from the owner's code (PR #268); earlier drafts by Asiru were withdrawn in favour of Brilliant's work
+**Service:** `map-tiles` · **Owner (IMP):** Takow Brilliant Cheery (@cheerybrilliant) · **DOC assembly:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — written from the owner's code (PR #268); earlier drafts by Asiru were withdrawn in favour of Brilliant's work · **Owner review:** pending — the owner has not confirmed this page
 
 ## Purpose
 

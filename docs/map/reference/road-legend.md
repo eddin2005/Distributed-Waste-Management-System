@@ -1,6 +1,6 @@
 # Road style and legend (Feature 26)
 
-**Service:** `map` (frontend components) · **Owner (IMP):** @nyetam802 · **DOC assembly:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — written from the owner's code (fork `nyetam802/Distributed-Waste-Management-System`, branch `feat/obj2/road-legend`, commit `003337e`)
+**Service:** `map` (frontend components) · **Owner (IMP):** @nyetam802 · **DOC assembly:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — written from the owner's code (fork `nyetam802/Distributed-Waste-Management-System`, branch `feat/obj2/road-legend`, commit `003337e`) · **Owner review:** pending — the owner has not confirmed this page
 
 ## Purpose
 

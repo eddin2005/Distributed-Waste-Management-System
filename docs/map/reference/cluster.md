@@ -1,6 +1,6 @@
 # Clustering (Feature 27)
 
-**Service:** `map` · **Owner (IMP):** @josephpeffyy59-hub · **DOC:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — planned; no branch found on the owner's fork at assembly time (checked 13 Dec 2026)
+**Service:** `map` · **Owner (IMP):** @josephpeffyy59-hub · **DOC:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — planned; no branch found on the owner's fork at assembly time (checked 13 Dec 2026) · **Owner review:** pending — the owner has not confirmed this page
 
 ## Purpose
 

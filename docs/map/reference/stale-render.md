@@ -1,6 +1,6 @@
 # Stale grey rendering (Feature 29)
 
-**Service:** `map` · **Owner (IMP/DOC):** Glory Maya May (@Glorymaya) · **DOC:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — palette half exists, renderer planned; owner tutorial on `docs/obj2/stale-guide`
+**Service:** `map` · **Owner (IMP/DOC):** Glory Maya May (@Glorymaya) · **DOC:** Asiru Abdullahi Yakubu (ICTU20261113, @eddin2005) · **Status:** draft — palette half exists, renderer planned; owner tutorial on `docs/obj2/stale-guide` · **Owner review:** pending — the owner has not confirmed this page
 
 ## Purpose
 
